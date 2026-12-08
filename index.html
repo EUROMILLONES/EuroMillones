@@ -1,0 +1,972 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EuroMillones</title>
+
+<style>
+*{box-sizing:border-box}
+
+:root{
+    --page:#0b1220;
+    --panel:#111c2e;
+    --surface:#16243a;
+    --surface-hover:#1b2c45;
+    --border:#263750;
+    --text:#e5ebf3;
+    --muted:#91a0b5;
+    --accent:#8daed6;
+    --accent-strong:#b7cce5;
+    --success:#83c9a5;
+    --error:#df9292;
+}
+
+body{
+    margin:0;
+    padding:28px 18px;
+    background:var(--page);
+    color:var(--text);
+    font-family:Arial,sans-serif;
+    font-size:14px;
+    line-height:1.55;
+}
+
+.container{
+    max-width:820px;
+    margin:0 auto 20px;
+    background:var(--panel);
+    padding:28px;
+    border:1px solid var(--border);
+    border-radius:14px;
+    box-shadow:0 12px 32px #00000020;
+}
+
+h1{
+    text-align:center;
+    color:var(--text);
+    font-size:22px;
+    font-weight:600;
+    letter-spacing:.2px;
+    margin:14px 0 8px;
+}
+h2{
+    color:var(--accent-strong);
+    font-size:16px;
+    font-weight:600;
+    margin:0 0 12px;
+}
+p{color:#c3ccda;margin:10px 0}
+
+.section{
+    background:var(--surface);
+    padding:20px;
+    border:1px solid var(--border);
+    border-radius:11px;
+    margin-top:16px;
+}
+
+.upload{text-align:left;background:#142239}
+input[type=file]{max-width:100%;font-size:13px;color:var(--muted)}
+
+.numbers{
+    display:flex;
+    justify-content:center;
+    gap:9px;
+    flex-wrap:wrap;
+    margin:16px 0;
+}
+
+input[type=number]{
+    width:48px;
+    height:48px;
+    border-radius:9px;
+    border:1px solid #536780;
+    background:#e9eef5;
+    color:#18263a;
+    font-size:16px;
+    font-weight:600;
+    text-align:center;
+}
+input[type=number]:focus{outline:2px solid var(--accent);outline-offset:2px}
+
+button{
+    width:100%;
+    padding:11px 14px;
+    margin-top:12px;
+    border:1px solid #49617e;
+    border-radius:8px;
+    background:#304967;
+    color:#f1f5fa;
+    font-weight:600;
+    font-size:13px;
+    letter-spacing:.15px;
+    cursor:pointer;
+    transition:background .15s,border-color .15s;
+}
+button:hover:not(:disabled){background:#3a5678;border-color:#718ba9}
+button:disabled{opacity:.45;cursor:not-allowed}
+
+.danger{background:#63363e;border-color:#80515a;color:#f5e9eb}
+.danger:hover:not(:disabled){background:#75414a}
+
+.result{
+    display:none;
+    padding:15px;
+    margin-top:15px;
+    background:#1b2b42;
+    border:1px solid var(--border);
+    border-radius:9px;
+    text-align:center;
+    overflow-wrap:anywhere;
+}
+.good{color:var(--success)}
+.bad{color:var(--error)}
+
+.small{color:var(--muted);font-size:11px;line-height:1.55}
+.status{
+    text-align:left;
+    margin-top:10px;
+    color:var(--accent-strong);
+    font-size:12px;
+    overflow-wrap:anywhere;
+}
+
+.progress{
+    height:7px;
+    background:#26364b;
+    border-radius:10px;
+    overflow:hidden;
+    margin-top:17px;
+}
+#bar{height:100%;width:0;background:#91afd2;transition:width .15s}
+.center{text-align:center}
+
+.nav-button{
+    width:auto;
+    margin:0 0 8px;
+    padding:8px 12px;
+    background:transparent;
+    color:var(--accent-strong);
+    border:1px solid var(--border);
+    font-size:12px;
+    font-weight:500;
+}
+.nav-button:hover:not(:disabled){background:var(--surface-hover)}
+.back-button{margin:0 0 14px}
+.history-entry{
+    background:var(--surface);
+    padding:13px 15px;
+    border:1px solid var(--border);
+    border-radius:9px;
+    margin:10px 0;
+    text-align:left;
+}
+.history-entry .meta{color:var(--muted);font-size:11px;line-height:1.6}
+.history-entry .combo{font-size:16px;font-weight:600;letter-spacing:.5px;margin:6px 0;color:var(--text)}
+.history-empty{text-align:center;color:var(--muted);padding:24px}
+
+@media(max-width:600px){
+    body{padding:12px 9px}
+    .container{padding:17px;border-radius:11px}
+    .section{padding:15px}
+    h1{font-size:19px}
+    input[type=number]{width:43px;height:43px}
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+<div id="mainPage">
+<button class="nav-button" onclick="showHistory()">Historial</button>
+
+<h1>EUROMILLONES · ANALIZADOR</h1>
+<p class="center">Generador de grupos inéditos de 5 números</p>
+
+<!-- HISTORICO ORIGINAL -->
+
+<div class="section upload">
+<h2>1. Histórico original</h2>
+
+<p>Sube los resultados oficiales de Euromillones.</p>
+
+<input type="file" id="historyFile" accept=".csv,.txt">
+
+<div id="historyStatus" class="status">
+Sin histórico cargado.
+</div>
+
+<p class="small">
+Formato: fecha,N1,N2,N3,N4,N5,E1,E2<br>
+También admite 7 columnas numéricas.
+</p>
+</div>
+
+<!-- BUSCADOR ORIGINAL -->
+
+<div class="section">
+
+<h2> 2. Buscador del histórico original</h2>
+
+<p>Introduce los cinco números principales:</p>
+
+<div class="numbers" id="numbers1">
+<input type="number" min="1" max="50">
+<input type="number" min="1" max="50">
+<input type="number" min="1" max="50">
+<input type="number" min="1" max="50">
+<input type="number" min="1" max="50">
+</div>
+
+<button onclick="searchOriginal()">
+COMPROBAR NÚMEROS
+</button>
+
+<div id="originalResult" class="result"></div>
+
+<p class="small">
+Las estrellas se ignoran completamente en este buscador.
+</p>
+
+</div>
+
+<!-- GENERADOR -->
+
+<div class="section">
+
+<h2>3. Generador de combinaciones NO salidas</h2>
+
+<p>
+Genera todos los grupos de cinco números que nunca han aparecido
+en el histórico original.
+</p>
+
+<h2 class="center" style="font-size:20px;margin-top:18px">2.118.760</h2>
+
+<p class="small center">
+Total de grupos posibles de cinco números.
+</p>
+
+<button id="generate" onclick="generateAll()">
+ GENERAR LAS QUE NO HAN SALIDO
+</button>
+
+<button id="cancel" class="danger"
+onclick="cancelGeneration()" disabled>
+CANCELAR GENERACIÓN
+</button>
+
+<div class="progress">
+<div id="bar"></div>
+</div>
+
+<div id="generationStatus" class="status">
+Esperando...
+</div>
+
+<p class="small">
+Cada grupo de cinco números aparece una sola vez.
+Las estrellas no se utilizan para generar ni eliminar grupos.
+El CSV contiene siete columnas, con estrellas de relleno 1 y 2
+para mantener el formato de Euromillones.
+</p>
+
+</div>
+
+<!-- ARCHIVO GENERADO -->
+
+<div class="section upload">
+
+<h2>4. Cargar archivo de inéditas</h2>
+
+<p>Sube el CSV que has generado anteriormente.</p>
+
+<input type="file" id="unusedFiles" accept=".csv,.txt" multiple>
+
+<div id="unusedStatus" class="status">
+Selecciona los 3 archivos CSV generados.
+</div>
+<p class="small">Puedes seleccionar los tres a la vez manteniendo pulsada la tecla Ctrl. El buscador revisará los tres archivos.</p>
+
+</div>
+
+<!-- SEGUNDO BUSCADOR -->
+
+<div class="section">
+
+<h2> 5. Buscar en las combinaciones inéditas</h2>
+
+<p>Introduce los cinco números:</p>
+
+<div class="numbers" id="numbers2">
+<input type="number" min="1" max="50">
+<input type="number" min="1" max="50">
+<input type="number" min="1" max="50">
+<input type="number" min="1" max="50">
+<input type="number" min="1" max="50">
+</div>
+
+<button id="searchUnused" onclick="searchUnused()">
+BUSCAR EN ARCHIVO DE INÉDITAS
+</button>
+
+<div id="unusedResult" class="result"></div>
+
+<p class="small">
+La búsqueda ignora las estrellas. Solo importa que coincidan
+los cinco números principales.
+</p>
+
+</div>
+
+</div>
+</div>
+
+<div class="container">
+<div id="historyPage" style="display:none">
+<button class="back-button nav-button" onclick="showMain()">← Volver</button>
+<h1>HISTORIAL DE COMPROBACIONES</h1>
+<p class="center small">Aquí aparecen las combinaciones verificadas, con la fecha, la hora y el resultado.</p>
+<div id="historyList"></div>
+<button class="danger" onclick="clearHistory()">BORRAR HISTORIAL</button>
+</div>
+</div>
+
+<script>
+
+// =====================================
+// VARIABLES
+// =====================================
+
+const TOTAL = 2118760;
+
+let historySet = new Set();
+let historyCounts = new Map();
+let historyDates = new Map();
+let historyRows = [];
+let numberCounts = new Map();
+let pairCounts = new Map();
+let tripleCounts = new Map();
+let distributionCounts = new Map();
+let transitionCounts = new Map();
+let historyDraws = 0;
+let historyLoaded = false;
+
+let unusedFiles = [];
+
+let generating = false;
+let stop = false;
+
+const CHECK_HISTORY_KEY = "euromillones_check_history_v1";
+let checkHistory = loadCheckHistory();
+
+function loadCheckHistory(){
+    try{
+        const saved=JSON.parse(localStorage.getItem(CHECK_HISTORY_KEY)||"[]");
+        return Array.isArray(saved)?saved:[];
+    }catch(error){ return []; }
+}
+function saveCheckHistory(){
+    try{ localStorage.setItem(CHECK_HISTORY_KEY,JSON.stringify(checkHistory)); }
+    catch(error){ console.warn("No se pudo guardar el historial localmente.",error); }
+}
+function addCheckHistory(nums, result, source){
+    const now=new Date();
+    checkHistory.unshift({
+        numbers:[...nums].sort((a,b)=>a-b),
+        date:now.toLocaleDateString("es-ES"),
+        time:now.toLocaleTimeString("es-ES"),
+        result,
+        source
+    });
+    if(checkHistory.length>500) checkHistory=checkHistory.slice(0,500);
+    saveCheckHistory();
+}
+function renderHistory(){
+    const list=document.getElementById("historyList");
+    if(!checkHistory.length){
+        list.innerHTML='<div class="history-empty">Todavía no has comprobado ninguna combinación.</div>';
+        return;
+    }
+    list.innerHTML=checkHistory.map(item=>{
+        const safeSource=String(item.source||"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+        const safeResult=String(item.result||"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+        return '<div class="history-entry">'+
+            '<div class="meta">'+item.date+' · '+item.time+' · '+safeSource+'</div>'+
+            '<div class="combo">'+item.numbers.join(' - ')+'</div>'+
+            '<strong class="'+(item.result==="Ha salido"?"bad":"good")+'">'+safeResult+'</strong>'+
+            '</div>';
+    }).join("");
+}
+function showHistory(){
+    renderHistory();
+    document.getElementById("mainPage").style.display="none";
+    document.getElementById("historyPage").style.display="block";
+    window.scrollTo(0,0);
+}
+function showMain(){
+    document.getElementById("historyPage").style.display="none";
+    document.getElementById("mainPage").style.display="block";
+    window.scrollTo(0,0);
+}
+function clearHistory(){
+    if(!confirm("¿Seguro que quieres borrar todo el historial?"))return;
+    checkHistory=[];
+    saveCheckHistory();
+    renderHistory();
+}
+
+
+// =====================================
+// UTILIDADES
+// =====================================
+
+function readNumbers(container){
+
+    return [...document.querySelectorAll(
+        "#"+container+" input"
+    )].map(x=>Number(x.value));
+
+}
+
+function validNumbers(n){
+
+    return n.length===5 &&
+        n.every(x=>Number.isInteger(x)&&x>=1&&x<=50) &&
+        new Set(n).size===5;
+
+}
+
+function numberKey(n){
+
+    return [...n]
+        .sort((a,b)=>a-b)
+        .join(",");
+
+}
+
+
+// =====================================
+// LECTOR CSV POR BLOQUES
+// =====================================
+
+async function readCSV(file,callback){
+
+    if(!file.stream){
+        throw new Error("Navegador incompatible.");
+    }
+
+    const reader=file.stream().getReader();
+    const decoder=new TextDecoder("utf-8");
+
+    let pending="";
+
+    while(true){
+
+        const {value,done}=await reader.read();
+
+        if(done)break;
+
+        pending+=decoder.decode(value,{stream:true});
+
+        const lines=pending.split(/\r?\n/);
+
+        pending=lines.pop();
+
+        for(const line of lines){
+
+            if(line.trim()){
+
+                callback(
+                    line.replace(/^\uFEFF/,"")
+                    .split(/[;,]/)
+                    .map(x=>x.trim().replace(/^"|"$/g,""))
+                );
+
+            }
+
+        }
+
+    }
+
+    pending+=decoder.decode();
+
+    if(pending.trim()){
+
+        callback(
+            pending.split(/[;,]/)
+            .map(x=>x.trim().replace(/^"|"$/g,""))
+        );
+
+    }
+
+}
+
+
+// =====================================
+// CARGAR HISTORICO ORIGINAL
+// =====================================
+
+document.getElementById("historyFile")
+.addEventListener("change",async e=>{
+
+    const file=e.target.files[0];
+
+    if(!file)return;
+
+    historySet.clear();
+    historyCounts.clear();
+    historyDates.clear();
+    historyRows=[];
+    numberCounts.clear();
+    pairCounts.clear();
+    tripleCounts.clear();
+    distributionCounts.clear();
+    transitionCounts.clear();
+    historyDraws=0;
+    historyLoaded=false;
+
+    const status=document.getElementById("historyStatus");
+
+    status.textContent="Leyendo histórico...";
+
+    try{
+
+        await readCSV(file,row=>{
+
+            const offset=row.length>=8?1:0;
+            const drawDate = offset===1 ? row[0].trim() : "";
+
+            const values=row.slice(offset,offset+7)
+                .map(Number);
+
+            if(values.length!==7)return;
+
+            if(values.some(x=>!Number.isInteger(x)))return;
+
+            const main=values.slice(0,5);
+            const stars=values.slice(5,7);
+
+            if(!validNumbers(main))return;
+
+            if(
+                stars.some(x=>x<1||x>12) ||
+                new Set(stars).size!==2
+            )return;
+
+            // IMPORTANTE:
+            // Solo guardamos los cinco números.
+            // Las estrellas se ignoran.
+
+            const key = numberKey(main);
+            historySet.add(key);
+            historyCounts.set(key, (historyCounts.get(key) || 0) + 1);
+            if(!historyDates.has(key)) historyDates.set(key, []);
+            if(drawDate) historyDates.get(key).push(drawDate);
+            historyRows.push(main.slice().sort((a,b)=>a-b));
+            historyDraws++;
+
+            const sorted=historyRows[historyRows.length-1];
+            for(let i=0;i<5;i++){
+                const nk=String(sorted[i]);
+                numberCounts.set(nk,(numberCounts.get(nk)||0)+1);
+                for(let j=i+1;j<5;j++){
+                    const pk=sorted[i]+","+sorted[j];
+                    pairCounts.set(pk,(pairCounts.get(pk)||0)+1);
+                    for(let k=j+1;k<5;k++){
+                        const tk=sorted[i]+","+sorted[j]+","+sorted[k];
+                        tripleCounts.set(tk,(tripleCounts.get(tk)||0)+1);
+                    }
+                }
+            }
+
+            const odd=sorted.filter(x=>x%2!==0).length;
+            const low=sorted.filter(x=>x<=25).length;
+            const dk=odd+","+low;
+            distributionCounts.set(dk,(distributionCounts.get(dk)||0)+1);
+
+            if(historyRows.length>1){
+                const previous=historyRows[historyRows.length-2];
+                const overlap=sorted.filter(x=>previous.includes(x)).length;
+                transitionCounts.set(overlap,(transitionCounts.get(overlap)||0)+1);
+            }
+
+        });
+
+        historyLoaded=true;
+
+        status.textContent=
+            " "+historySet.size.toLocaleString("es-ES")+
+            " grupos únicos de cinco números cargados ("+
+            historyDraws.toLocaleString("es-ES")+" sorteos válidos analizados).";
+
+    }catch(error){
+
+        status.textContent="Error: "+error.message;
+
+    }
+
+});
+
+
+
+// =====================================
+// ANALISIS DE PATRONES DEL HISTORICO
+// =====================================
+
+function historicalScore(observed, expected){
+    return expected>0 ? Math.max(0,Math.min(100,observed/expected*50)) : 0;
+}
+function highestCount(map){
+    return Math.max(0,...Array.from(map.values()));
+}
+function analyzeHistoricalPattern(nums){
+    const sorted=[...nums].sort((a,b)=>a-b);
+    const avg=arr=>arr.length?arr.reduce((x,y)=>x+y,0)/arr.length:0;
+    const numberExpected=historyDraws*5/50;
+    const pairExpected=historyDraws*10/1225;
+    const tripleExpected=historyDraws*10/19600;
+
+    const numberValues=sorted.map(n=>numberCounts.get(String(n))||0);
+    const pairValues=[],tripleValues=[];
+    for(let i=0;i<5;i++) for(let j=i+1;j<5;j++){
+        pairValues.push(pairCounts.get(sorted[i]+","+sorted[j])||0);
+        for(let k=j+1;k<5;k++)
+            tripleValues.push(tripleCounts.get(sorted[i]+","+sorted[j]+","+sorted[k])||0);
+    }
+
+    const numberScore=historicalScore(avg(numberValues),numberExpected);
+    const pairScore=historicalScore(avg(pairValues),pairExpected);
+    const tripleScore=historicalScore(avg(tripleValues),tripleExpected);
+
+    const odd=sorted.filter(x=>x%2!==0).length;
+    const low=sorted.filter(x=>x<=25).length;
+    const distributionCount=distributionCounts.get(odd+","+low)||0;
+    const distributionMax=highestCount(distributionCounts);
+    const distributionScore=distributionMax?distributionCount/distributionMax*100:0;
+
+    let overlap=null,repetitionCount=0,repetitionScore=0;
+    if(historyRows.length){
+        const last=historyRows[historyRows.length-1];
+        overlap=sorted.filter(x=>last.includes(x)).length;
+        repetitionCount=transitionCounts.get(overlap)||0;
+        const transitionMax=highestCount(transitionCounts);
+        repetitionScore=transitionMax?repetitionCount/transitionMax*100:0;
+    }
+
+    const totalScore=Math.round(
+        numberScore*.25+pairScore*.25+tripleScore*.20+
+        distributionScore*.15+repetitionScore*.15
+    );
+    return {numberScore,pairScore,tripleScore,distributionScore,
+        repetitionScore,totalScore,overlap,repetitionCount,odd,low};
+}
+
+function analysisHTML(nums){
+    const a=analyzeHistoricalPattern(nums);
+    const fmt=v=>Math.round(v);
+    return '<div style="background:#0c1c38;padding:18px;border-radius:12px;margin-top:18px;text-align:left">'+
+        '<h2 style="color:#ffd447;text-align:center">ANÁLISIS DE COMBINACIÓN</h2>'+
+        '<div style="font-size:42px;font-weight:bold;color:#ffd447;text-align:center">'+a.totalScore+'/100</div>'+
+        '<p class="small" style="text-align:center">Puntuación calculada con los resultados reales del histórico cargado.</p>'+
+        '<p><strong>Frecuencia de números:</strong> '+fmt(a.numberScore)+'/100</p>'+
+        '<p><strong>Parejas históricas:</strong> '+fmt(a.pairScore)+'/100</p>'+
+        '<p><strong>Tríos históricos:</strong> '+fmt(a.tripleScore)+'/100</p>'+
+        '<p><strong>Distribución:</strong> '+fmt(a.distributionScore)+'/100</p>'+
+        '<p><strong>Repetición:</strong> '+fmt(a.repetitionScore)+'/100</p>'+
+        '<hr style="border-color:#ffffff30;margin:14px 0">'+
+        '<p class="small">La puntuación resume la semejanza de esta combinación con los patrones observados en el histórico. '+
+        'No es una probabilidad real de ganar ni predice el próximo sorteo: todas las combinaciones tienen la misma probabilidad matemática. '+
+        'Se han analizado '+historyDraws.toLocaleString("es-ES")+' sorteos válidos. '+
+        'La repetición se calcula comparando con sorteos consecutivos según el orden del archivo.</p>'+
+        '</div>';
+}
+
+// =====================================
+// BUSCADOR HISTORICO ORIGINAL
+// =====================================
+
+function searchOriginal(){
+
+    const n=readNumbers("numbers1");
+
+    const box=document.getElementById("originalResult");
+
+    if(!validNumbers(n)){
+
+        alert("Introduce cinco números diferentes entre 1 y 50.");
+
+        return;
+
+    }
+
+    if(!historyLoaded){
+
+        alert("Carga primero el histórico original.");
+
+        return;
+
+    }
+
+    const key = numberKey(n);
+    const occurrences = historyCounts.get(key) || 0;
+    const found = occurrences > 0;
+    addCheckHistory(n, found ? "Ha salido" : "No ha salido", "Histórico original");
+    const historicalRate = historyDraws > 0
+        ? (occurrences / historyDraws * 100)
+        : 0;
+
+    box.style.display="block";
+
+    if(found){
+        const dates = historyDates.get(key) || [];
+        const datesHTML = dates.length
+            ? '<div style="margin-top:14px;text-align:left">'+
+              '<strong>Fechas en las que apareció:</strong>'+
+              '<ul style="line-height:1.9;padding-left:22px">'+
+              dates.map(date=>'<li>'+date.replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]))+'</li>').join("")+
+              '</ul></div>'
+            : '<p class="small">El archivo no contiene una columna de fechas para esta combinación.</p>';
+
+        box.innerHTML =
+            '<h2 class="bad">YA HA SALIDO</h2>'+
+            'Esta combinación apareció <strong>'+occurrences+
+            '</strong> vez/veces en el histórico.'+
+            datesHTML;
+    }else{
+        box.innerHTML =
+            '<h2 class="good">NUNCA HA SALIDO</h2>'+
+            'Esta combinación no aparece en los sorteos cargados.';
+    }
+
+    box.innerHTML +=
+        '<hr style="border-color:#ffffff30;margin:18px 0">'+
+        '<h3 style="color:#ffd447">ANÁLISIS DE PROBABILIDAD</h3>'+
+        '<p><strong>Sorteos válidos analizados:</strong> '+
+        historyDraws.toLocaleString("es-ES")+'</p>'+
+        '<p><strong>Frecuencia histórica:</strong> '+
+        occurrences.toLocaleString("es-ES")+' de '+
+        historyDraws.toLocaleString("es-ES")+
+        ' sorteos ('+historicalRate.toFixed(6).replace(".",",")+'%)</p>'+
+        '<p><strong>Probabilidad teórica en el próximo sorteo:</strong><br>'+
+        '1 entre 2.118.760 (0,0000472%)</p>'+
+        '<p class="small">La frecuencia histórica describe lo ocurrido en el archivo. '+
+        'No predice el siguiente sorteo: cada combinación de cinco números '+
+        'tiene la misma probabilidad teórica en cada extracción. '+
+        'Este cálculo ignora las estrellas, igual que el buscador.</p>';
+
+    box.innerHTML += analysisHTML(n);
+}
+
+
+// =====================================
+// CANCELAR GENERACION
+// =====================================
+
+function cancelGeneration(){
+
+    stop=true;
+
+    document.getElementById("generationStatus")
+    .textContent="Cancelando...";
+
+}
+
+
+// =====================================
+// GENERADOR
+// =====================================
+
+async function generateAll(){
+
+    if(generating)return;
+    if(!historyLoaded){ alert("Carga primero el histórico original."); return; }
+    if(!window.showSaveFilePicker){ alert("Utiliza Chrome o Edge actualizado."); return; }
+
+    // Cada archivo tendrá 1.000.000 filas de datos como máximo,
+    // por debajo del límite de 1.048.576 filas de Excel.
+    const PART_LIMIT = 1000000;
+    const handles = [];
+    const writables = [];
+
+    try{
+        for(let i=1;i<=3;i++){
+            const handle=await window.showSaveFilePicker({
+                suggestedName:`Euromillones_Ineditas_Parte_${i}.csv`,
+                types:[{description:"CSV",accept:{"text/csv":[".csv"]}}]
+            });
+            handles.push(handle);
+        }
+        for(const handle of handles){
+            const writable=await handle.createWritable();
+            writables.push(writable);
+            await writable.write("N1,N2,N3,N4,N5,E1,E2\n");
+        }
+    }catch(error){
+        for(const w of writables){try{await w.close()}catch(e){}}
+        if(error.name!=="AbortError") alert("No se pudieron preparar los 3 archivos: "+error.message);
+        return;
+    }
+
+    generating=true;
+    stop=false;
+    document.getElementById("generate").disabled=true;
+    document.getElementById("cancel").disabled=false;
+    document.getElementById("bar").style.width="0%";
+
+    let processed=0, generated=0, part=0, rowsInPart=0;
+    let buffer=[];
+    const FLUSH_EVERY=10000;
+    let completed=false;
+
+    async function flush(){
+        if(buffer.length){
+            await writables[part].write(buffer.join(""));
+            buffer=[];
+        }
+    }
+
+    try{
+        outer:
+        for(let a=1;a<=46;a++)
+        for(let b=a+1;b<=47;b++)
+        for(let c=b+1;c<=48;c++)
+        for(let d=c+1;d<=49;d++)
+        for(let e=d+1;e<=50;e++){
+            if(stop)break outer;
+
+            const key=a+","+b+","+c+","+d+","+e;
+            if(!historySet.has(key)){
+                // Una única fila por grupo de cinco números.
+                // E1/E2 son valores de relleno, no se usan para deduplicar.
+                buffer.push(key+",1,2\n");
+                generated++;
+                rowsInPart++;
+
+                if(rowsInPart===PART_LIMIT){
+                    await flush();
+                    part++;
+                    rowsInPart=0;
+                }
+            }
+
+            processed++;
+
+            if(buffer.length>=FLUSH_EVERY || processed%1000===0){
+                await flush();
+            }
+
+            if(processed%1000===0){
+                const percent=processed/TOTAL*100;
+                document.getElementById("bar").style.width=percent+"%";
+                document.getElementById("generationStatus").textContent=
+                    percent.toFixed(2)+"% | "+processed.toLocaleString("es-ES")+
+                    " / "+TOTAL.toLocaleString("es-ES")+" grupos revisados | "+
+                    generated.toLocaleString("es-ES")+" inéditas | Archivo "+(part+1)+" de 3";
+                await new Promise(resolve=>setTimeout(resolve,0));
+            }
+        }
+
+        await flush();
+        completed=!stop && processed===TOTAL;
+
+        for(const w of writables){ await w.close(); }
+
+        document.getElementById("generationStatus").textContent=
+            (completed?" GENERACIÓN COMPLETADA":"GENERACIÓN INTERRUMPIDA")+
+            " | "+processed.toLocaleString("es-ES")+" grupos revisados | "+
+            generated.toLocaleString("es-ES")+" inéditas guardadas en hasta 3 archivos."+
+            (completed?" Ya puedes seleccionar los 3 CSV en el apartado 4.":" Los archivos contienen solo lo generado hasta la interrupción.");
+        if(completed) document.getElementById("bar").style.width="100%";
+
+    }catch(error){
+        for(const w of writables){try{await w.close()}catch(e){}}
+        document.getElementById("generationStatus").textContent=
+            "❌ Error tras revisar "+processed.toLocaleString("es-ES")+
+            " grupos. Generadas: "+generated.toLocaleString("es-ES")+
+            ". Detalle: "+error.message;
+    }
+
+    generating=false;
+    document.getElementById("generate").disabled=false;
+    document.getElementById("cancel").disabled=true;
+}
+
+
+// =====================================
+// CARGAR LOS 3 ARCHIVOS DE INEDITAS
+// =====================================
+
+document.getElementById("unusedFiles").addEventListener("change",e=>{
+    unusedFiles=Array.from(e.target.files||[]);
+    const status=document.getElementById("unusedStatus");
+    if(unusedFiles.length!==3){
+        status.textContent="Has seleccionado "+unusedFiles.length+" archivo(s). Selecciona los 3 CSV.";
+    }else{
+        status.textContent="✅ 3 archivos preparados: "+unusedFiles.map(f=>f.name).join(" | ");
+    }
+});
+
+// =====================================
+// SEGUNDO BUSCADOR: REVISA LOS 3 CSV
+// =====================================
+
+async function searchUnused(){
+    const n=readNumbers("numbers2");
+    const box=document.getElementById("unusedResult");
+    const button=document.getElementById("searchUnused");
+
+    if(!validNumbers(n)){
+        alert("Introduce cinco números diferentes.");
+        return;
+    }
+    if(unusedFiles.length!==3){
+        alert("Selecciona los 3 archivos CSV generados.");
+        return;
+    }
+    if(!historyLoaded){
+        alert("Carga también el histórico original en el apartado 1 para analizar los patrones.");
+        return;
+    }
+
+    button.disabled=true;
+    box.style.display="block";
+    box.textContent="Buscando en los tres archivos...";
+
+    const target=numberKey(n);
+    let found=false, scanned=0, searchedFiles=0;
+
+    try{
+        for(const file of unusedFiles){
+            searchedFiles++;
+            await readCSV(file,row=>{
+                if(found)return;
+                const values=row.map(Number);
+                if(values.length!==7 || values.some(x=>!Number.isInteger(x)))return;
+                const main=values.slice(0,5);
+                if(!validNumbers(main))return;
+                scanned++;
+                if(numberKey(main)===target) found=true;
+            });
+            if(found)break;
+        }
+
+        addCheckHistory(n, found ? "No ha salido" : "Ha salido", "Archivo de inéditas");
+
+        if(found){
+            box.innerHTML='<h2 class="good">ENCONTRADA EN LAS INÉDITAS</h2>Significa que NO ha salido';
+        }else{
+            box.innerHTML='<h2 class="bad">NO ENCONTRADA</h2>Significa que ha salido';
+        }
+        box.innerHTML+='<p class="small">Archivos revisados: '+searchedFiles+' de 3 | Filas válidas examinadas: '+scanned.toLocaleString("es-ES")+'</p>';
+        box.innerHTML+=analysisHTML(n);
+    }catch(error){
+        box.textContent="Error leyendo los archivos: "+error.message;
+    }
+    button.disabled=false;
+}
+</script>
+</body>
+</html>
