@@ -320,7 +320,7 @@ BUSCAR EN ARCHIVO DE INÉDITAS
 <div class="section">
 <h2>6. Generador de combinaciones nuevas</h2>
 <p>Genera combinaciones inéditas y las ordena según la menor frecuencia de sus números, parejas y tríos en el histórico cargado.</p>
-<button id="generateFresh" onclick="generateFreshCombinations()">GENERAR 10 COMBINACIONES CON MAYOR ÍNDICE HISTÓRICO</button>
+<button id="generateFresh" onclick="generateFreshCombinations()">GENERAR COMBINACIONES CON ÍNDICE SUPERIOR A 800/1000</button>
 <div id="freshStatus" class="status">Carga el histórico original para evitar combinaciones que ya hayan salido.</div>
 <div id="freshResults" class="result" style="display:block;text-align:left"></div>
 <p class="small">El índice de 1 a 1000 es una puntuación comparativa basada en las frecuencias históricas; no representa un porcentaje real de probabilidad de salir.</p>
@@ -719,7 +719,7 @@ function historicalColdIndex(nums){
     return Math.max(1,Math.min(1000,Math.round(1+999*(nCold*.50+pCold*.30+tCold*.20))));
 }
 
-function generateFreshCombinations(){
+async function generateFreshCombinations(){
     if(!historyLoaded || historyDraws===0){
         alert("Carga primero el histórico original para analizar las frecuencias.");
         return;
@@ -729,52 +729,60 @@ function generateFreshCombinations(){
     const output=document.getElementById("freshResults");
     button.disabled=true;
     output.innerHTML="";
-    status.textContent="Generando combinaciones inéditas y puntuándolas según el histórico...";
+    status.textContent="Buscando combinaciones inéditas con índice superior a 800/1000...";
 
-    const candidates=new Map();
-    const attemptsLimit=250000;
-    for(let attempt=0;attempt<attemptsLimit;attempt++){
-        const nums=[];
-        while(nums.length<5){
-            const value=1+Math.floor(Math.random()*50);
-            if(!nums.includes(value)) nums.push(value);
+    const threshold=800;
+    const target=10;
+    const attemptsLimit=1500000;
+    const found=new Map();
+    let attempts=0;
+    while(attempts<attemptsLimit && found.size<target){
+        const batchEnd=Math.min(attempts+25000,attemptsLimit);
+        while(attempts<batchEnd && found.size<target){
+            attempts++;
+            const nums=[];
+            while(nums.length<5){
+                const value=1+Math.floor(Math.random()*50);
+                if(!nums.includes(value)) nums.push(value);
+            }
+            nums.sort((a,b)=>a-b);
+            const key=numberKey(nums);
+            if(historySet.has(key) || found.has(key)) continue;
+            const index=historicalColdIndex(nums);
+            if(index>threshold) found.set(key,{nums,index});
         }
-        nums.sort((a,b)=>a-b);
-        const key=numberKey(nums);
-        if(historySet.has(key) || candidates.has(key)) continue;
-        candidates.set(key,{nums,index:historicalColdIndex(nums)});
+        status.textContent="Comprobadas "+attempts.toLocaleString("es-ES")+" combinaciones · Encontradas (>800): "+found.size+"/"+target;
+        await new Promise(resolve=>setTimeout(resolve,0));
     }
-    const found=Array.from(candidates.values())
-        .sort((a,b)=>b.index-a.index)
-        .slice(0,10);
 
-    if(!found.length){
-        status.textContent="No se han encontrado combinaciones inéditas. Comprueba el histórico cargado.";
+    const results=Array.from(found.values()).sort((a,b)=>b.index-a.index);
+    if(!results.length){
+        output.innerHTML='<p>No se han encontrado combinaciones inéditas que superen 800/1000 en esta búsqueda.</p>';
+        status.textContent="Búsqueda finalizada. No se mostrarán combinaciones con índice de 800/1000 o inferior.";
         button.disabled=false;
         return;
     }
 
     output.innerHTML=
-        '<p><strong>10 combinaciones nuevas ordenadas por índice histórico:</strong></p>'+
-        found.map((item,i)=>
+        '<p><strong>'+results.length+' combinaciones inéditas con índice superior a 800/1000:</strong></p>'+ 
+        results.map((item,i)=>
             '<div style="padding:10px 0;border-bottom:1px solid #263750">'+
             '<span class="small">COMBINACIÓN '+(i+1)+'</span><br>'+
             '<strong>'+item.nums.join(' - ')+'</strong>'+
             '<div class="small">Índice de tendencia histórica: <strong>'+item.index+'/1000</strong></div>'+
             '</div>'
         ).join("")+
-        '<p class="small" style="margin-top:12px"><strong>Cómo se calcula:</strong> cuanto menos han aparecido en el histórico los cinco números, sus parejas y sus tríos, mayor es el índice. Se ponderan números (50%), parejas (30%) y tríos (20%).</p>'+
-        '<p class="small">Este índice ordena las combinaciones según tu criterio histórico; no es una probabilidad matemática ni significa que tengan más opciones reales en el próximo sorteo.</p>';
+        '<p class="small" style="margin-top:12px">Solo se muestran combinaciones que superan estrictamente 800/1000. El índice es una puntuación basada en frecuencias del histórico, no una probabilidad matemática real.</p>';
 
     const csv="N1,N2,N3,N4,N5,INDICE_TENDENCIA_HISTORICA_1_1000\n"+
-        found.map(item=>item.nums.join(",")+","+item.index).join("\n");
+        results.map(item=>item.nums.join(",")+","+item.index).join("\n");
     const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
     const link=document.createElement("a");
-    link.href=url;link.download="10_combinaciones_indice_historico.csv";
+    link.href=url;link.download="Combinaciones_indice_superior_800.csv";
     link.textContent="Descargar combinaciones en CSV";
     link.style="display:inline-block;margin-top:12px;color:#b7cce5";
     output.appendChild(link);
-    status.textContent="Generación completada. Se han puntuado hasta 250.000 combinaciones inéditas y se muestran las 10 con mayor índice.";
+    status.textContent="Búsqueda completada: "+results.length+" combinaciones válidas (>800/1000) encontradas tras "+attempts.toLocaleString("es-ES")+" intentos.";
     button.disabled=false;
 }
 
