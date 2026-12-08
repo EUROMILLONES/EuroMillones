@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -267,10 +266,7 @@ Esperando...
 </div>
 
 <p class="small">
-Cada grupo de cinco números aparece una sola vez.
-Las estrellas no se utilizan para generar ni eliminar grupos.
-El CSV contiene siete columnas, con estrellas de relleno 1 y 2
-para mantener el formato de Euromillones.
+
 </p>
 
 </div>
@@ -281,7 +277,7 @@ para mantener el formato de Euromillones.
 
 <h2>4. Cargar archivo de inéditas</h2>
 
-<p>Sube el CSV que has generado anteriormente.</p>
+<p>Sube el CSV que has generado anteriormente o si lo tienes descargado ya</p>
 
 <input type="file" id="unusedFiles" accept=".csv,.txt" multiple>
 
@@ -315,8 +311,7 @@ BUSCAR EN ARCHIVO DE INÉDITAS
 <div id="unusedResult" class="result"></div>
 
 <p class="small">
-La búsqueda ignora las estrellas. Solo importa que coincidan
-los cinco números principales.
+
 </p>
 
 </div>
@@ -379,7 +374,8 @@ function addCheckHistory(nums, result, source){
         date:now.toLocaleDateString("es-ES"),
         time:now.toLocaleTimeString("es-ES"),
         result,
-        source
+        source,
+        analysisScore: historyLoaded ? analyzeHistoricalPattern(nums).totalScore : null
     });
     if(checkHistory.length>500) checkHistory=checkHistory.slice(0,500);
     saveCheckHistory();
@@ -396,6 +392,7 @@ function renderHistory(){
         return '<div class="history-entry">'+
             '<div class="meta">'+item.date+' · '+item.time+' · '+safeSource+'</div>'+
             '<div class="combo">'+item.numbers.join(' - ')+'</div>'+
+            '<div class="small" style="margin:5px 0 9px">Puntuación del análisis: <strong>'+(Number.isFinite(item.analysisScore)?item.analysisScore+'/100':'No disponible')+'</strong></div>'+
             '<strong class="'+(item.result==="Ha salido"?"bad":"good")+'">'+safeResult+'</strong>'+
             '</div>';
     }).join("");
