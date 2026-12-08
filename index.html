@@ -322,6 +322,12 @@ BUSCAR EN ARCHIVO DE INÉDITAS
 <p>Genera combinaciones inéditas y las ordena según la menor frecuencia de sus números, parejas y tríos en el histórico cargado.</p>
 <button id="generateFresh" onclick="generateFreshCombinations()">GENERAR 10 COMBINACIONES CON MAYOR ÍNDICE HISTÓRICO</button>
 <div id="freshStatus" class="status">Carga el histórico original para evitar combinaciones que ya hayan salido.</div>
+<div id="freshProgressWrap" style="display:none;margin-top:12px">
+  <div id="freshProgressCount" class="small" style="text-align:center;margin-bottom:7px;font-size:12px">0 / 250.000</div>
+  <div style="height:9px;background:#26364b;border-radius:10px;overflow:hidden">
+    <div id="freshProgressBar" style="height:100%;width:0%;background:#91afd2;border-radius:10px;transition:width .12s"></div>
+  </div>
+</div>
 <div id="freshResults" class="result" style="display:block;text-align:left"></div>
 <p class="small">El índice de 1 a 1000 es una puntuación comparativa basada en las frecuencias históricas; no representa un porcentaje real de probabilidad de salir.</p>
 <p class="small">Este generador crea propuestas nuevas respecto al histórico, no combinaciones con una probabilidad superior a las demás. Las estrellas no están incluidas en este cálculo.</p>
@@ -719,7 +725,7 @@ function historicalColdIndex(nums){
     return Math.max(1,Math.min(1000,Math.round(1+999*(nCold*.50+pCold*.30+tCold*.20))));
 }
 
-function generateFreshCombinations(){
+async function generateFreshCombinations(){
     if(!historyLoaded || historyDraws===0){
         alert("Carga primero el histórico original para analizar las frecuencias.");
         return;
@@ -727,23 +733,41 @@ function generateFreshCombinations(){
     const button=document.getElementById("generateFresh");
     const status=document.getElementById("freshStatus");
     const output=document.getElementById("freshResults");
+    const progressWrap=document.getElementById("freshProgressWrap");
+    const progressCount=document.getElementById("freshProgressCount");
+    const progressBar=document.getElementById("freshProgressBar");
     button.disabled=true;
     output.innerHTML="";
+    progressWrap.style.display="block";
+    progressCount.textContent="0 / 250.000";
+    progressBar.style.width="0%";
     status.textContent="Generando combinaciones inéditas y puntuándolas según el histórico...";
 
     const candidates=new Map();
     const attemptsLimit=250000;
-    for(let attempt=0;attempt<attemptsLimit;attempt++){
-        const nums=[];
-        while(nums.length<5){
-            const value=1+Math.floor(Math.random()*50);
-            if(!nums.includes(value)) nums.push(value);
+    const batchSize=2500;
+    let attempts=0;
+    while(attempts<attemptsLimit){
+        const batchEnd=Math.min(attempts+batchSize,attemptsLimit);
+        while(attempts<batchEnd){
+            attempts++;
+            const nums=[];
+            while(nums.length<5){
+                const value=1+Math.floor(Math.random()*50);
+                if(!nums.includes(value)) nums.push(value);
+            }
+            nums.sort((a,b)=>a-b);
+            const key=numberKey(nums);
+            if(historySet.has(key) || candidates.has(key)) continue;
+            candidates.set(key,{nums,index:historicalColdIndex(nums)});
         }
-        nums.sort((a,b)=>a-b);
-        const key=numberKey(nums);
-        if(historySet.has(key) || candidates.has(key)) continue;
-        candidates.set(key,{nums,index:historicalColdIndex(nums)});
+        const percent=(attempts/attemptsLimit)*100;
+        progressCount.textContent=attempts.toLocaleString("es-ES")+" / "+attemptsLimit.toLocaleString("es-ES");
+        progressBar.style.width=percent.toFixed(1)+"%";
+        status.textContent="Analizando combinaciones inéditas... "+percent.toFixed(1)+"%";
+        await new Promise(resolve=>setTimeout(resolve,0));
     }
+
     const found=Array.from(candidates.values())
         .sort((a,b)=>b.index-a.index)
         .slice(0,10);
@@ -766,15 +790,15 @@ function generateFreshCombinations(){
         '<p class="small" style="margin-top:12px"><strong>Cómo se calcula:</strong> cuanto menos han aparecido en el histórico los cinco números, sus parejas y sus tríos, mayor es el índice. Se ponderan números (50%), parejas (30%) y tríos (20%).</p>'+
         '<p class="small">Este índice ordena las combinaciones según tu criterio histórico; no es una probabilidad matemática ni significa que tengan más opciones reales en el próximo sorteo.</p>';
 
-    const csv="N1,N2,N3,N4,N5,INDICE_TENDENCIA_HISTORICA_1_1000\n"+
-        found.map(item=>item.nums.join(",")+","+item.index).join("\n");
+    const csv="N1,N2,N3,N4,N5,INDICE_TENDENCIA_HISTORICA_1_1000\\n"+
+        found.map(item=>item.nums.join(",")+","+item.index).join("\\n");
     const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
     const link=document.createElement("a");
     link.href=url;link.download="10_combinaciones_indice_historico.csv";
     link.textContent="Descargar combinaciones en CSV";
     link.style="display:inline-block;margin-top:12px;color:#b7cce5";
     output.appendChild(link);
-    status.textContent="Generación completada. Se han puntuado hasta 250.000 combinaciones inéditas y se muestran las 10 con mayor índice.";
+    status.textContent="Generación completada. Se han comprobado "+attempts.toLocaleString("es-ES")+" combinaciones y se muestran las 10 mejor puntuadas.";
     button.disabled=false;
 }
 
