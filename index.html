@@ -316,6 +316,16 @@ BUSCAR EN ARCHIVO DE INÉDITAS
 
 </div>
 
+<!-- GENERADOR DE COMBINACIONES NUEVAS -->
+<div class="section">
+<h2>6. Generador de combinaciones nuevas</h2>
+<p>Genera combinaciones inéditas y las ordena según la menor frecuencia de sus números, parejas y tríos en el histórico cargado.</p>
+<button id="generateFresh" onclick="generateFreshCombinations()">GENERAR 10 COMBINACIONES CON MAYOR ÍNDICE HISTÓRICO</button>
+<div id="freshStatus" class="status">Carga el histórico original para evitar combinaciones que ya hayan salido.</div>
+<div id="freshResults" class="result" style="display:block;text-align:left"></div>
+<p class="small">El índice de 1 a 1000 es una puntuación comparativa basada en las frecuencias históricas; no representa un porcentaje real de probabilidad de salir.</p>
+<p class="small">Este generador crea propuestas nuevas respecto al histórico, no combinaciones con una probabilidad superior a las demás. Las estrellas no están incluidas en este cálculo.</p>
+</div>
 </div>
 </div>
 
@@ -682,6 +692,93 @@ function analysisHTML(nums){
 }
 
 // =====================================
+// GENERADOR DE COMBINACIONES NUEVAS
+// =====================================
+
+function coldnessScore(count, maxCount){
+    if(maxCount<=0) return 1;
+    return 1-(count/maxCount);
+}
+function historicalColdIndex(nums){
+    const sorted=[...nums].sort((a,b)=>a-b);
+    const maxN=Math.max(1,...Array.from(numberCounts.values()));
+    const maxP=Math.max(1,...Array.from(pairCounts.values()));
+    const maxT=Math.max(1,...Array.from(tripleCounts.values()));
+
+    const nCold=sorted.reduce((sum,n)=>sum+coldnessScore(numberCounts.get(String(n))||0,maxN),0)/5;
+    const pairValues=[],tripleValues=[];
+    for(let i=0;i<5;i++) for(let j=i+1;j<5;j++){
+        pairValues.push(coldnessScore(pairCounts.get(sorted[i]+","+sorted[j])||0,maxP));
+        for(let k=j+1;k<5;k++)
+            tripleValues.push(coldnessScore(tripleCounts.get(sorted[i]+","+sorted[j]+","+sorted[k])||0,maxT));
+    }
+    const pCold=pairValues.reduce((a,b)=>a+b,0)/pairValues.length;
+    const tCold=tripleValues.reduce((a,b)=>a+b,0)/tripleValues.length;
+
+    // Índice relativo 1-1000: premia números, parejas y tríos menos frecuentes en el histórico.
+    return Math.max(1,Math.min(1000,Math.round(1+999*(nCold*.50+pCold*.30+tCold*.20))));
+}
+
+function generateFreshCombinations(){
+    if(!historyLoaded || historyDraws===0){
+        alert("Carga primero el histórico original para analizar las frecuencias.");
+        return;
+    }
+    const button=document.getElementById("generateFresh");
+    const status=document.getElementById("freshStatus");
+    const output=document.getElementById("freshResults");
+    button.disabled=true;
+    output.innerHTML="";
+    status.textContent="Generando combinaciones inéditas y puntuándolas según el histórico...";
+
+    const candidates=new Map();
+    const attemptsLimit=250000;
+    for(let attempt=0;attempt<attemptsLimit;attempt++){
+        const nums=[];
+        while(nums.length<5){
+            const value=1+Math.floor(Math.random()*50);
+            if(!nums.includes(value)) nums.push(value);
+        }
+        nums.sort((a,b)=>a-b);
+        const key=numberKey(nums);
+        if(historySet.has(key) || candidates.has(key)) continue;
+        candidates.set(key,{nums,index:historicalColdIndex(nums)});
+    }
+    const found=Array.from(candidates.values())
+        .sort((a,b)=>b.index-a.index)
+        .slice(0,10);
+
+    if(!found.length){
+        status.textContent="No se han encontrado combinaciones inéditas. Comprueba el histórico cargado.";
+        button.disabled=false;
+        return;
+    }
+
+    output.innerHTML=
+        '<p><strong>10 combinaciones nuevas ordenadas por índice histórico:</strong></p>'+
+        found.map((item,i)=>
+            '<div style="padding:10px 0;border-bottom:1px solid #263750">'+
+            '<span class="small">COMBINACIÓN '+(i+1)+'</span><br>'+
+            '<strong>'+item.nums.join(' - ')+'</strong>'+
+            '<div class="small">Índice de tendencia histórica: <strong>'+item.index+'/1000</strong></div>'+
+            '</div>'
+        ).join("")+
+        '<p class="small" style="margin-top:12px"><strong>Cómo se calcula:</strong> cuanto menos han aparecido en el histórico los cinco números, sus parejas y sus tríos, mayor es el índice. Se ponderan números (50%), parejas (30%) y tríos (20%).</p>'+
+        '<p class="small">Este índice ordena las combinaciones según tu criterio histórico; no es una probabilidad matemática ni significa que tengan más opciones reales en el próximo sorteo.</p>';
+
+    const csv="N1,N2,N3,N4,N5,INDICE_TENDENCIA_HISTORICA_1_1000\n"+
+        found.map(item=>item.nums.join(",")+","+item.index).join("\n");
+    const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
+    const link=document.createElement("a");
+    link.href=url;link.download="10_combinaciones_indice_historico.csv";
+    link.textContent="Descargar combinaciones en CSV";
+    link.style="display:inline-block;margin-top:12px;color:#b7cce5";
+    output.appendChild(link);
+    status.textContent="Generación completada. Se han puntuado hasta 250.000 combinaciones inéditas y se muestran las 10 con mayor índice.";
+    button.disabled=false;
+}
+
+// =====================================
 // BUSCADOR HISTORICO ORIGINAL
 // =====================================
 
@@ -749,10 +846,12 @@ function searchOriginal(){
         ' sorteos ('+historicalRate.toFixed(6).replace(".",",")+'%)</p>'+
         '<p><strong>Probabilidad teórica en el próximo sorteo:</strong><br>'+
         '1 entre 2.118.760 (0,0000472%)</p>'+
-        '<p class="small">La frecuencia histórica describe lo ocurrido en el archivo. '+
-        'No predice el siguiente sorteo: cada combinación de cinco números '+
-        'tiene la misma probabilidad teórica en cada extracción. '+
-        'Este cálculo ignora las estrellas, igual que el buscador.</p>';
+        '<p class="small"><strong>¿Qué significa?</strong> Si se repitiera el sorteo muchas veces en condiciones iguales, '+
+        'esta combinación concreta tendría, en cada sorteo, una posibilidad entre 2.118.760 de coincidir con los cinco números principales. '+
+        'No significa que vaya a salir después de cierto número de intentos ni que las combinaciones inéditas tengan ventaja.</p>'+
+        '<p class="small"><strong>Frecuencia histórica:</strong> indica qué porcentaje de los sorteos incluidos en tu archivo '+
+        'contenía esta combinación. Es un dato del pasado, no una predicción de la próxima extracción.</p>'+
+        '<p class="small">Este cálculo considera únicamente los cinco números principales; no incluye las dos estrellas.</p>';
 
     box.innerHTML += analysisHTML(n);
 }
